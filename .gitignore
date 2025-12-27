@@ -1,14 +1,7 @@
-# Docker volumes
-pgdata/
-onecdata/
-oneclogs/
-wwwcerts/
-
+docker/1c/installer/
 # SSL keys
 ssl/*.pem
 
 # Logs
 *.log
 
-# OS
-.DS_Store

@@ -1,0 +1,65 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_USER: "1c"
+      POSTGRES_PASSWORD: "1cpass"
+      POSTGRES_DB: "1c_db"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - onec_net
+
+  1c:
+    build:
+      context: ./docker/1c
+      dockerfile: Dockerfile
+    image: onec-server:local
+    depends_on:
+      - postgres
+    environment:
+      - SRV1CV8_DATA=/var/lib/1c/v8.3
+      - SRV1CV8_PORT=1540
+      - DB_HOST=postgres
+    volumes:
+      - onecdata:/var/lib/1c/v8.3
+      - oneclogs:/var/log/1c
+    networks:
+      - onec_net
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "1540"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  nginx:
+    build:
+      context: ./docker/nginx
+      dockerfile: Dockerfile
+    image: onec-nginx:local
+    depends_on:
+      - 1c
+    ports:
+      - "8080:80"
+      - "8443:443"
+    volumes:
+      - ./ssl:/etc/ssl/local:ro
+      - wwwcerts:/var/www/certbot
+    networks:
+      - onec_net
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  onecdata:
+  oneclogs:
+  wwwcerts:
+
+networks:
+  onec_net:
+    driver: bridge
+
+
