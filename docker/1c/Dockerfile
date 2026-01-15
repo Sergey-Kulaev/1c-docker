@@ -31,18 +31,13 @@ COPY installer/ /tmp/installer/
 # Делать исполняемыми и запускать unattended установку
 # (команда - пример — точные ключи зависят от вашего инсталлятора)
 RUN chmod +x /tmp/installer/*.run && \
-      /tmp/installer/*.run --mode unattended --enable-components server,client_full,ws,server_admin,ru
+    /tmp/installer/*.run --mode unattended --enable-components server,client_full,ws,server_admin,ru
 
 # Создаём символьную ссылку current -> последняя версия
 RUN if [ -d "/opt/1cv8/x86_64" ]; then \
       LATEST_DIR=$(ls -d /opt/1cv8/x86_64/* 2>/dev/null | head -n 1) && \
       if [ -n "$LATEST_DIR" ]; then ln -sfn "$LATEST_DIR" /opt/1cv8/x86_64/current; fi \
     ; fi
-
-
-
-
-
 
 # Создаем рабочие каталоги и declare volumes (для persistency)
 RUN mkdir -p ${SRV1CV8_DATA} /var/log/1c
@@ -57,15 +52,8 @@ RUN chmod +x /opt/healthcheck/health_check.py
 EXPOSE 1540 1545 1560
 
 # Docker healthcheck (предварительная проверка порта ragent)
-# HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
-#   CMD nc -z localhost ${SRV1CV8_PORT} || exit 1
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
+  CMD nc -z localhost ${SRV1CV8_PORT} || exit 1
 
 # Запуск supervisor в foreground
-COPY docker-entrypoint.sh /usr/local/bin/
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh
-
-# Задаем entrypoint
-ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
-
-# Команда по умолчанию
-CMD ["supervisord", "-n", "-c", "/etc/supervisor/supervisord.conf"]
+CMD ["/usr/bin/supervisord", "-n", "-c", "/etc/supervisor/supervisord.conf"]
